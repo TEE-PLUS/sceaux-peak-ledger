@@ -1,0 +1,7 @@
+{
+  "device": "cpu",
+  "threads": 4,
+  "test_days": 255,
+  "test_hours": 6120,
+  "data_sha256": "f862b712d23ac5c0ff093fed9e11140cac86983e322b69ef75988b513b5c2518"
+}

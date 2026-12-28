@@ -1,0 +1,84 @@
+{
+  "data_sha256": "f862b712d23ac5c0ff093fed9e11140cac86983e322b69ef75988b513b5c2518",
+  "stats": {
+    "median": {
+      "load_kw": 0.8159,
+      "temperature_c": 10.6,
+      "humidity_pct": 81.0,
+      "lag_24h": 0.816067,
+      "lag_168h": 0.818767,
+      "mean_24h": 1.1033777500000002,
+      "volatility_24h": 0.797208190571265,
+      "load_missing": 0.0,
+      "hour_sin": 0.0,
+      "hour_cos": 6.123233995736766e-17,
+      "weekday_sin": 0.0,
+      "weekday_cos": -0.22252093395631434
+    },
+    "mean": {
+      "load_kw": 1.1184968409964284,
+      "temperature_c": 10.682858554996404,
+      "humidity_pct": 78.12580877066858,
+      "lag_24h": 1.1188138293279022,
+      "lag_168h": 1.1205516128650175,
+      "mean_24h": 1.1184189610526474,
+      "volatility_24h": 0.793977562086022,
+      "load_missing": 0.0061556434219985625,
+      "hour_sin": -0.00024734830326872566,
+      "hour_cos": 0.00018597045442863663,
+      "weekday_sin": -0.00018389684033256554,
+      "weekday_cos": 0.0023050562671528205
+    },
+    "scale": {
+      "load_kw": 0.9449563698970077,
+      "temperature_c": 6.6214849151894795,
+      "humidity_pct": 14.37008946995871,
+      "lag_24h": 0.9452826778602443,
+      "lag_168h": 0.9468568672152552,
+      "mean_24h": 0.45177263867492085,
+      "volatility_24h": 0.29748820124327235,
+      "load_missing": 0.0782178136322443,
+      "hour_sin": 0.7071305672279604,
+      "hour_cos": 0.7071146999208302,
+      "weekday_sin": 0.7070363322776249,
+      "weekday_cos": 0.7072052115330141
+    },
+    "peak_kw": 2.4442470000000003
+  },
+  "settings": {
+    "epochs": 4,
+    "batch_size": 16,
+    "threads": 4,
+    "seed": 17,
+    "device": "auto"
+  },
+  "device": "cpu",
+  "hardware": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+  "python": "3.11.9",
+  "torch": "2.7.1+cpu",
+  "days": {
+    "train": 855,
+    "val": 178,
+    "test": 255
+  },
+  "fits": {
+    "peaknet": {
+      "seconds": 37.16851490084082,
+      "best_epoch": 4,
+      "validation_grid_cost": 0.5696835919712366,
+      "learning_rate": 0.001
+    },
+    "chronos_ft": {
+      "seconds": 193.27572729997337,
+      "best_epoch": 4,
+      "validation_grid_cost": 0.537414508589198,
+      "learning_rate": 3e-05
+    },
+    "patchtst_ft": {
+      "seconds": 42.07923450041562,
+      "best_epoch": 4,
+      "validation_grid_cost": 0.5918747186660767,
+      "learning_rate": 0.0001
+    }
+  }
+}
