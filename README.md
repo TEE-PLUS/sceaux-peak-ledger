@@ -26,6 +26,12 @@ Across the 350 actual peak hours, mean unmet demand fell from 1.353 kW for zero-
 
 On January 1, the meter peaked at 15:00 UTC. All four neural forecasts missed that spike and anticipated more demand in the evening than the meter recorded. The lower panel shows the two Chronos shortfalls for the observed peak hour.
 
+## Cloud deployment
+
+[Open Sceaux Peak Ledger on Streamlit Community Cloud](https://sceaux-peak-ledger.streamlit.app/).
+
+Community Cloud runs [`app.py`](app.py) from the `main` branch of `TEE-PLUS/sceaux-peak-ledger` using Python 3.11 and [`requirements.txt`](requirements.txt). To test live inference, select **Forecast a new day** and click **Forecast next day** to run PeakNet on the included example history.
+
 ## Run the dashboard
 
 This project is tested with **Python 3.11** and managed with [`uv`](https://astral.sh).
