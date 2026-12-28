@@ -49,7 +49,7 @@ streamlit run app.py
 ```
 
 
-Open [the local dashboard](http://localhost:8501).
+Open [the local dashboard](http://localhost:8501). The repository includes the test predictions, benchmark, custom network weights, and a short example history. These files let the dashboard start without downloading the source archives or Hugging Face weights.
 
 Choose a test date and model series to inspect a 24-hour forecast. The selected-day metrics change with the date. **Forecast a new day** runs PeakNet on an uploaded hourly history or the included example. Supply the four columns shown in the app, use consecutive UTC hours, and end the file at 23:00 UTC. The 686-hour minimum allows for the 512-hour context, the week lag, and six hours of forward fill.
 
