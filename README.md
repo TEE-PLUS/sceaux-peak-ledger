@@ -28,16 +28,28 @@ On January 1, the meter peaked at 15:00 UTC. All four neural forecasts missed th
 
 ## Run the dashboard
 
-Use Python 3.11 from the repository root. On Windows PowerShell:
+This project is tested with **Python 3.11** and managed with [`uv`](https://astral.sh).
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
+### 1. Install `uv` (if not already installed)
+```bash
+URL="https://astral.sh""/uv/install.sh" && curl -LsSf "\$URL" | sh
+export PATH="HOME/.local/bin:PATH"
 ```
 
-On Linux or macOS, activate the environment with `source .venv/bin/activate`. Open [the local dashboard](http://localhost:8501). The repository includes the test predictions, benchmark, custom network weights, and a short example history. These files let the dashboard start without downloading the source archives or Hugging Face weights.
+### 2. Create and activate the Python 3.11 environment
+```bash
+uv venv --python 3.11
+source .venv/bin/activate
+```
+
+### 3. Install dependencies and run the app
+```bash
+uv pip install -r requirements.txt
+streamlit run app.py
+```
+
+
+Open [the local dashboard](http://localhost:8501).
 
 Choose a test date and model series to inspect a 24-hour forecast. The selected-day metrics change with the date. **Forecast a new day** runs PeakNet on an uploaded hourly history or the included example. Supply the four columns shown in the app, use consecutive UTC hours, and end the file at 23:00 UTC. The 686-hour minimum allows for the 512-hour context, the week lag, and six hours of forward fill.
 
