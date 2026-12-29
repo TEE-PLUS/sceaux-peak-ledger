@@ -10,11 +10,11 @@ The backtest contains **255 forecast days (6,120 observed hours)**. The training
 
 | Model | RMSE (kW) | MAE (kW) | Grid cost (weighted kW) | Train (s) | Latency (ms/day) | Size (MB) |
 |---|---:|---:|---:|---:|---:|---:|
-| PeakNet | 0.6590 | 0.4550 | 0.5774 | 37.1685 | 13.5560 | 0.1160 |
-| Chronos-Bolt zero-shot | 0.6106 | 0.4194 | 0.5741 | 0.0000 | 30.8557 | 34.6564 |
-| Chronos-Bolt fine-tuned | 0.6499 | 0.4422 | 0.5527 | 193.2757 | 28.1251 | 34.6564 |
-| PatchTST fine-tuned | 0.6455 | 0.4696 | 0.6024 | 42.0792 | 8.0554 | 2.4914 |
-| Same hour last week | 0.8292 | 0.5742 | 0.7259 | 0.0000 | 0.0280 | 0.0000 |
+| PeakNet | 0.6590 | 0.4550 | 0.5774 | 27.9347 | 9.6960 | 0.1160 |
+| Chronos-Bolt zero-shot | 0.6106 | 0.4194 | 0.5741 | 0.0000 | 18.6913 | 34.6564 |
+| Chronos-Bolt fine-tuned | 0.6499 | 0.4422 | 0.5527 | 105.4041 | 20.7039 | 34.6564 |
+| PatchTST fine-tuned | 0.6455 | 0.4696 | 0.6024 | 20.7210 | 5.9869 | 2.4914 |
+| Same hour last week | 0.8292 | 0.5742 | 0.7259 | 0.0000 | 0.0123 | 0.0000 |
 
 Among the three fitted models, **Chronos-Bolt fine-tuned** had the lowest validation grid cost at epoch 4. On the held-out test days, **Chronos-Bolt fine-tuned** had the lowest grid cost, 23.9% below the weekly baseline. Training used 855 daily windows and validation used 178. Timings come from an Intel Core i7-8650U CPU using 4 PyTorch threads and Python 3.11.9.
 
@@ -34,30 +34,26 @@ Community Cloud runs [`app.py`](app.py) from the `main` branch of `TEE-PLUS/scea
 
 ## Run the dashboard
 
-This project is tested with **Python 3.11** and managed with [`uv`](https://astral.sh).
+### Local CPU setup
 
-### 1. Install `uv` (if not already installed)
-```bash
-URL="https://astral.sh""/uv/install.sh" && curl -LsSf "\$URL" | sh
-export PATH="HOME/.local/bin:PATH"
-```
+Clone this repository and open Bash at its root. These commands install [uv](https://docs.astral.sh/uv/getting-started/installation/), create an isolated Python 3.11 environment, and start Streamlit. They are intended for Linux and macOS.
 
-### 2. Create and activate the Python 3.11 environment
 ```bash
+curl -LsSf https://astral.sh/uv/0.14.0/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 uv venv --python 3.11
 source .venv/bin/activate
-```
-
-### 3. Install dependencies and run the app
-```bash
-uv pip install -r requirements.txt
+uv pip install --torch-backend cpu -r requirements.txt
 streamlit run app.py
 ```
-
 
 Open [the local dashboard](http://localhost:8501). The repository includes the test predictions, benchmark, custom network weights, and a short example history. These files let the dashboard start without downloading the source archives or Hugging Face weights.
 
 Choose a test date and model series to inspect a 24-hour forecast. The selected-day metrics change with the date. **Forecast a new day** runs PeakNet on an uploaded hourly history or the included example. Supply the four columns shown in the app, use consecutive UTC hours, and end the file at 23:00 UTC. The 686-hour minimum allows for the 512-hour context, the week lag, and six hours of forward fill.
+
+### Docker
+
+From the repository root, build and run the CPU image.
 
 ```sh
 docker build -t sceaux-peak-ledger .
@@ -137,7 +133,19 @@ flowchart LR
 | PatchTST fine-tuned | IBM's ETTh1 checkpoint shares its embedding and forecast head across channels. Set the channel count to one, load all pretrained weights, keep the native 512-hour context, and train on the first 24 outputs of the 96-hour head. |
 | Same hour last week | Copy the corresponding 24 historical hours from seven days earlier. |
 
-Training uses AdamW, a maximum gradient norm of 1, and the same shuffled daily windows for every fitted model. The learning rates are 0.001 for PeakNet, 0.00003 for Chronos, and 0.0001 for PatchTST. Select the epoch with the lowest validation grid cost separately for each fitted model. At evaluation, clamp negative forecasts to zero. The weather, calendar features, and model architecture all differ between PeakNet and the pretrained models, so the comparison measures the complete forecasting methods. The notebook examines the weather contribution separately.
+Training uses AdamW, a maximum gradient norm of 1, and the same shuffled daily windows for every fitted model. Chronos uses a learning rate of 0.00003 and PatchTST uses 0.0001. Each model retains its lowest-cost validation epoch. Evaluation clamps negative forecasts to zero. The weather, calendar features, and architecture differ between PeakNet and the pretrained models. The notebook examines the weather contribution separately.
+
+### PeakNet learning-rate selection
+
+Each trial started from the same weights and used seed 17, 855 training windows, batch size 16, four epochs, and the same 178 validation days. The selection criterion was mean asymmetric grid cost in weighted kW. The training script compares every candidate epoch using validation labels and exports the lowest-cost checkpoint.
+
+| Learning rate | Epoch 1 | Epoch 2 | Epoch 3 | Epoch 4 |
+|---:|---:|---:|---:|---:|
+| 0.0003 | 0.73775 | 0.62067 | 0.60351 | 0.58788 |
+| 0.001 | 0.61896 | 0.60432 | 0.58006 | **0.56968** |
+| 0.003 | 0.58416 | 0.61892 | 0.58659 | 0.57135 |
+
+The largest rate led after one epoch. By epoch four, **0.001** had the lowest cost, 0.00167 weighted kW below 0.003. This single-seed comparison selected the same rate and epoch as the original benchmark. The test ledger was evaluated after selection. The three trials took 82.2 seconds in total. The benchmark table reports the 27.9 seconds spent on the selected fit. [Full validation curve](results/peaknet_sweep.csv)
 
 ## Asymmetric Peak-Load Penalty Loss
 
