@@ -1,16 +1,12 @@
 FROM python:3.11-slim
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/
 
 WORKDIR /app
 
 COPY requirements.txt .
 
-RUN URL="https://download.pytorch.org""/whl/cpu" && \
-    uv pip install --system --no-cache \
-    --extra-index-url "$URL" \
-    --index-strategy unsafe-best-match \
-    -r requirements.txt
+RUN uv pip install --system --no-cache --torch-backend cpu -r requirements.txt
 
 COPY . .
 

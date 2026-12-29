@@ -18,7 +18,8 @@ from src.models.pretrained_patchtst import PatchForecast
 
 
 RESULTS = ROOT / "results"
-RATES = {"peaknet": .001, "chronos_ft": .00003, "patchtst_ft": .0001}
+PEAKNET_RATES = (.0003, .001, .003)
+PRETRAINED_RATES = {"chronos_ft": .00003, "patchtst_ft": .0001}
 LABELS = {"peaknet": "PeakNet", "chronos_zero": "Chronos-Bolt zero-shot",
           "chronos_ft": "Chronos-Bolt fine-tuned", "patchtst_ft": "PatchTST fine-tuned",
           "weekly": "Same hour last week"}
@@ -52,11 +53,11 @@ def validation_cost(model, windows, device, batch, threshold):
     return total / (len(windows) * actual.shape[1])
 
 
-def fit(name, splits, args, device, staging):
+def fit(name, learning_rate, splits, args, device, staging):
     torch.manual_seed(args.seed)
     threshold = splits.stats["peak_kw"]
     model = make_model(name, splits.train.x.shape[1]).to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=RATES[name], weight_decay=.01)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=.01)
     loader = splits.train.loader(args.batch_size, shuffle=True, seed=args.seed)
     best = float("inf")
     rows = []
@@ -74,14 +75,31 @@ def fit(name, splits, args, device, staging):
             optimizer.step()
         cost = validation_cost(model, splits.val, device, args.batch_size, threshold)
         rows.append({"model": name, "epoch": epoch, "validation_grid_cost": cost})
-        print(f"{name} epoch {epoch}/{args.epochs} validation cost {cost:.4f}", flush=True)
+        print(f"{name} lr={learning_rate:g} epoch {epoch}/{args.epochs} validation cost {cost:.4f}", flush=True)
         if cost < best:
             best, best_epoch = cost, epoch
             torch.save(model.state_dict(), staging / f"{name}.pt")
     if not (staging / f"{name}.pt").is_file():
         raise RuntimeError(f"No finite validation checkpoint for {name}")
     return {"seconds": time.perf_counter() - started, "best_epoch": best_epoch,
-            "validation_grid_cost": best, "learning_rate": RATES[name]}, rows
+            "validation_grid_cost": best, "learning_rate": learning_rate}, rows
+
+
+def tune_peaknet(splits, args, device, staging):
+    trials, curve = [], []
+    for rate in PEAKNET_RATES:
+        trial_dir = staging / f"peaknet-{rate}"
+        trial_dir.mkdir()
+        summary, history = fit("peaknet", rate, splits, args, device, trial_dir)
+        trials.append(summary)
+        curve.extend(dict(row, learning_rate=rate) for row in history)
+    winner = min(trials, key=lambda trial: trial["validation_grid_cost"])
+    chosen_rate = winner["learning_rate"]
+    (staging / f"peaknet-{chosen_rate}" / "peaknet.pt").replace(staging / "peaknet.pt")
+    pd.DataFrame(curve).to_csv(staging / "peaknet_sweep.csv", index=False)
+    selected = [{k: row[k] for k in ("model", "epoch", "validation_grid_cost")}
+                for row in curve if row["learning_rate"] == chosen_rate]
+    return winner, selected, trials
 
 
 def main():
@@ -102,11 +120,11 @@ def main():
            "device": str(device), "hardware": torch.cuda.get_device_name(device) if device.type == "cuda" else platform.processor(),
            "python": platform.python_version(), "torch": str(torch.__version__),
            "days": {s: len(getattr(splits, s)) for s in ("train", "val", "test")}, "fits": {}}
-    rows = []
     with TemporaryDirectory(dir=RESULTS) as tmp:
         staging = Path(tmp)
-        for name in RATES:
-            run["fits"][name], history = fit(name, splits, args, device, staging)
+        run["fits"]["peaknet"], rows, run["peaknet_trials"] = tune_peaknet(splits, args, device, staging)
+        for name, rate in PRETRAINED_RATES.items():
+            run["fits"][name], history = fit(name, rate, splits, args, device, staging)
             rows.extend(history)
         # One self-contained serving bundle for the custom model.
         torch.save({"weights": torch.load(staging / "peaknet.pt", weights_only=True, map_location="cpu"),
@@ -115,9 +133,9 @@ def main():
         pd.DataFrame(rows).to_csv(staging / "validation.csv", index=False)
         checkpoints = RESULTS / "checkpoints"
         checkpoints.mkdir(exist_ok=True)
-        for name in RATES:
+        for name in run["fits"]:
             (staging / f"{name}.pt").replace(checkpoints / f"{name}.pt")
-        for filename in ["peaknet_bundle.pt", "validation.csv"]:
+        for filename in ["peaknet_bundle.pt", "validation.csv", "peaknet_sweep.csv"]:
             (staging / filename).replace(RESULTS / filename)
         (staging / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
         (staging / "run.json").replace(RESULTS / "run.json")

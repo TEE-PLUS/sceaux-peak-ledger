@@ -50,7 +50,7 @@
     "batch_size": 16,
     "threads": 4,
     "seed": 17,
-    "device": "auto"
+    "device": "cpu"
   },
   "device": "cpu",
   "hardware": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
@@ -63,22 +63,42 @@
   },
   "fits": {
     "peaknet": {
-      "seconds": 37.16851490084082,
+      "seconds": 27.934741499833763,
       "best_epoch": 4,
       "validation_grid_cost": 0.5696835919712366,
       "learning_rate": 0.001
     },
     "chronos_ft": {
-      "seconds": 193.27572729997337,
+      "seconds": 105.40413790009916,
       "best_epoch": 4,
       "validation_grid_cost": 0.537414508589198,
       "learning_rate": 3e-05
     },
     "patchtst_ft": {
-      "seconds": 42.07923450041562,
+      "seconds": 20.7210027994588,
       "best_epoch": 4,
       "validation_grid_cost": 0.5918747186660767,
       "learning_rate": 0.0001
     }
-  }
+  },
+  "peaknet_trials": [
+    {
+      "seconds": 31.035407099872828,
+      "best_epoch": 4,
+      "validation_grid_cost": 0.5878831831256995,
+      "learning_rate": 0.0003
+    },
+    {
+      "seconds": 27.934741499833763,
+      "best_epoch": 4,
+      "validation_grid_cost": 0.5696835919712366,
+      "learning_rate": 0.001
+    },
+    {
+      "seconds": 23.27260240074247,
+      "best_epoch": 4,
+      "validation_grid_cost": 0.5713499396034841,
+      "learning_rate": 0.003
+    }
+  ]
 }
